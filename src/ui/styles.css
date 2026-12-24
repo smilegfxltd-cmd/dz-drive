@@ -526,3 +526,296 @@ input[type='range'] {
     padding: 3px 0;
   }
 }
+
+/* ====== DRIVING HUD (Visual target 1 cleanliness) ====== */
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  direction: ltr; /* Keep steering left / pedals right / minimap left / speedo right consistently! */
+}
+
+.hud-layer.hidden {
+  display: none;
+}
+
+.hud-top-right {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.hud-chip-btn {
+  min-width: 56px;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(11, 18, 24, 0.58);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-family: var(--font-main);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hud-chip-btn.active {
+  background: rgba(11, 107, 58, 0.85);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.hud-chip-btn:active {
+  transform: scale(0.95);
+}
+
+.hud-top-left {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-loc-badge {
+  background: rgba(11, 18, 24, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+/* Circular Minimap (bottom-left) */
+.hud-minimap-wrap {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(14px, env(safe-area-inset-left));
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: rgba(11, 18, 24, 0.72);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.hud-minimap-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Circular Speedometer (bottom-right) */
+.hud-speedo-wrap {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(14px, env(safe-area-inset-right));
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(11, 18, 24, 0.68);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.hud-speedo-wrap svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(135deg);
+}
+
+.hud-speed-num {
+  font-size: 2.05rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-speed-unit {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #c2ced9;
+  letter-spacing: 0.5px;
+}
+
+.hud-gear-pill {
+  margin-top: 4px;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--green);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Steering Buttons (left edge, above minimap) */
+.hud-steer-group {
+  position: fixed;
+  bottom: 132px;
+  left: max(14px, env(safe-area-inset-left));
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.drive-btn {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(11, 18, 24, 0.5);
+  color: #fff;
+  font-family: var(--font-main);
+  font-size: 1.6rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+}
+
+.drive-btn.pressed,
+.drive-btn:active {
+  background: rgba(11, 107, 58, 0.85);
+  border-color: #fff;
+  transform: scale(0.94);
+}
+
+/* Right edge Gas / Brake / Handbrake / Horn */
+.hud-pedal-group {
+  position: fixed;
+  bottom: 138px;
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.pedal-btn {
+  width: 68px;
+  height: 88px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  background: rgba(11, 18, 24, 0.52);
+  color: #fff;
+  font-family: var(--font-main);
+  font-size: 0.78rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  touch-action: none;
+}
+
+.pedal-btn--gas {
+  background: rgba(11, 107, 58, 0.62);
+}
+
+.pedal-btn--gas.pressed,
+.pedal-btn--gas:active {
+  background: rgba(18, 139, 76, 0.92);
+  transform: scale(0.95);
+}
+
+.pedal-btn--brake {
+  height: 70px;
+  background: rgba(160, 24, 42, 0.56);
+}
+
+.pedal-btn--brake.pressed,
+.pedal-btn--brake:active {
+  background: rgba(200, 16, 46, 0.92);
+  transform: scale(0.95);
+}
+
+.aux-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  background: rgba(11, 18, 24, 0.54);
+  color: #fff;
+  font-family: var(--font-main);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.aux-btn.pressed,
+.aux-btn:active {
+  background: rgba(242, 194, 48, 0.85);
+  color: #111;
+}
+
+/* Live 12-colour swatch picker inside Pause menu */
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.color-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.color-swatch.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px var(--green-bright);
+  transform: scale(1.12);
+}
+
+.pause-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pause-actions .menu-btn {
+  min-height: 46px;
+  justify-content: center;
+  font-size: 0.94rem;
+}

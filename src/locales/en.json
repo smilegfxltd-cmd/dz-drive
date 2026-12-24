@@ -15,6 +15,24 @@
     "settings": "Settings",
     "credits": "Credits"
   },
+  "hud": {
+    "pause": "Pause",
+    "camera": "Cam",
+    "reset": "Reset",
+    "lights": "Lights",
+    "hazard": "Hazard",
+    "horn": "Horn",
+    "gas": "GAS",
+    "brake": "BRAKE",
+    "handbrake": "P",
+    "kmh": "km/h",
+    "resume": "Resume",
+    "restart": "Restart at spawn",
+    "carColor": "Car colour",
+    "quit": "Quit to menu",
+    "chase": "Chase",
+    "cockpit": "Cockpit"
+  },
   "settings": {
     "title": "Settings",
     "language": "Language",
@@ -43,9 +61,9 @@
     "legal": "Private prototype: real car names and badges must be licensed or de-badged before any public release."
   },
   "placeholder": {
-    "milestoneNotice": "Milestone 0 ready — Algiers Front de Mer driving arrives in Milestone 1.",
+    "milestoneNotice": "Algiers Front de Mer driving is live with the Chery QQ 2012!",
     "garageSoon": "Garage with all 4 cars (QQ, Logan, Accent, Maruti) arrives in Milestone 2.",
-    "citiesSoon": "Algiers first, then Constantine, Oran, Annaba, and Ghardaia.",
+    "citiesSoon": "Algiers is playable now! Constantine, Oran, Annaba, and Ghardaia come next.",
     "albumSoon": "Landmark album unlocks with Algiers exploration in Milestone 3."
   },
   "error": {

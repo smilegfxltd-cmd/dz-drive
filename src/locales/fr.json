@@ -15,6 +15,24 @@
     "settings": "Paramètres",
     "credits": "Crédits"
   },
+  "hud": {
+    "pause": "Pause",
+    "camera": "Caméra",
+    "reset": "Reset",
+    "lights": "Phares",
+    "hazard": "Détresse",
+    "horn": "Klaxon",
+    "gas": "GAZ",
+    "brake": "FREIN",
+    "handbrake": "P",
+    "kmh": "km/h",
+    "resume": "Reprendre",
+    "restart": "Retour au départ",
+    "carColor": "Couleur voiture",
+    "quit": "Menu principal",
+    "chase": "Ext.",
+    "cockpit": "Int."
+  },
   "settings": {
     "title": "Paramètres",
     "language": "Langue",
@@ -43,9 +61,9 @@
     "legal": "Prototype privé : les noms et badges de voitures devront être retirés ou licenciés avant toute sortie publique."
   },
   "placeholder": {
-    "milestoneNotice": "Jalon 0 terminé — le squelette est prêt. La conduite sur le Front de Mer d'Alger arrive au Jalon 1.",
+    "milestoneNotice": "Conduite disponible sur le Front de Mer d'Alger en Chery QQ 2012 !",
     "garageSoon": "Le garage et les 4 voitures (QQ, Logan, Accent, Maruti) arrivent au Jalon 2.",
-    "citiesSoon": "Alger en premier, puis Constantine, Oran, Annaba et Ghardaïa.",
+    "citiesSoon": "Alger est jouable ! Constantine, Oran, Annaba et Ghardaïa arrivent ensuite.",
     "albumSoon": "L'album des monuments s'ouvre avec Alger au Jalon 3."
   },
   "error": {

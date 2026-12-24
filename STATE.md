@@ -1,46 +1,36 @@
 # DZ DRIVE — Project State
 
-Last updated: 2026-12-24 (Milestone 0)
+Last updated: 2026-12-24 (Milestone 1 pushed; Milestone 0 live & APK built!)
 
 ## Owner
 Cherif Tighi (phone-only, Android). Report in simple, clear English. Never ask technical questions. Continue milestone by milestone automatically unless blocked by login/authorization/install.
 
-## Current Milestone
-- **Milestone 0 — Repo + pipeline + STATE.md + shell scene**: **Code, web build, Android Capacitor shell, CI workflows, and UI screenshots complete & verified locally. Blocked on GitHub connection for push, GitHub Pages link, and cloud APK build/release.**
+## Live Links
+- **Playable web link:** https://smilegfxltd-cmd.github.io/dz-drive/
+- **Latest APK release:** https://github.com/smilegfxltd-cmd/dz-drive/releases/latest
+- **GitHub repo:** https://github.com/smilegfxltd-cmd/dz-drive
 
-## Done
-- [x] Read full 24-page PDF order (`DZ_DRIVE_—_Order_to_Antigravity-0khy6v.pdf`).
-- [x] Created `dz-drive` project structure (`src/game`, `src/cars`, `src/cities/*`, `src/world`, `src/traffic`, `src/ui`, `src/audio`, `src/locales`, `public/assets`).
-- [x] Installed Three.js, Vite, TypeScript, Capacitor 8.7.2, `@fontsource/cairo` (SIL OFL 1.1).
-- [x] Generated original app icon art (`public/assets/icon-art.jpg`), branded icon (`public/assets/app-icon.png`), and Algiers loading backdrop (`public/assets/loading-algiers.jpg`).
-- [x] Built Milestone 0 shell:
-  - Loading screen with DZ DRIVE SVG wordmark, Algiers golden-hour backdrop, progress bar, rotating Algeria facts, version badge.
-  - First-launch language selector (Arabic RTL default, French, English).
-  - Live 3D golden-hour Mediterranean horizon scene (custom sky dome shader + animated shimmering sea shader + distant bay headland silhouette + gentle camera drift).
-  - Main menu shell (Play, Garage, Cities, Album, Settings, Credits), working Settings modal (language, quality tier, render scale slider, volume, FPS badge), working Credits modal (Cherif Tighi, OSM ODbL attribution, licenses), error screen with Retry.
-  - LocalStorage save system (`dz_drive_save_v1`) + WebAudio UI click synth.
-- [x] Added Capacitor Android project (`com.cherif.dzdrive`), landscape locked (`sensorLandscape`), fullscreen immersive sticky mode, display cutout support, keep screen awake, custom adaptive launcher icons & splashes with bold "DZ DRIVE" text.
-- [x] Added `.github/workflows/deploy-web.yml` and `.github/workflows/build-apk.yml`.
-- [x] Verified `npm run build` (TypeScript + Vite) and `npx cap sync android` succeed cleanly.
-- [x] Verified all 5 screens in headless Chromium (915x412 phone landscape) with **0 console/page errors**; fixed modal pointer-events, SVG RTL alignment, and compact landscape modal padding.
-
-## Doing / Blocked
-- Waiting for **GitHub plugin connection** to:
-  1. Create public GitHub repo `dz-drive` and push `main`.
-  2. Enable GitHub Pages (live playable URL).
-  3. Run `build-apk` GitHub Action to produce `dz-drive-debug.apk` on GitHub Releases (local VM Gradle hit Maven Central HTTP 429 rate-limit; GitHub Actions will build cleanly).
+## Milestone Status
+- **Milestone 0 — Done & Live!**
+  - Repo `smilegfxltd-cmd/dz-drive` created, GitHub Pages live (`deploy-web` green), APK built (`build-apk` green, `dz-drive-debug.apk` = 22.7 MB on Releases `build-2`).
+- **Milestone 1 — Done (pushing now to deploy live & build M1 APK)!**
+  - Algiers Front de Mer boulevard loop (sea, animated water + foam, port cranes & breakwater, white arcaded buildings with Arabic/French shop signs, Algerian flags, lush 12-frond palm trees, street lamps, speed bumps, hillside Casbah houses, Maqam Echahid crowning the hill ahead from spawn).
+  - Chery QQ 2012 (QQ3) full 3D model per Chapter 5 exact dimensions (`3550 × 1495 × 1485 mm`, `2340 mm` wheelbase, `155/65 R13` wheels): tall-egg lofted body shell, friendly-eyes headlights, thin smiling grille + Chery badge, honeycomb intake + fog lamps, Algerian plate (`12345 112 16`), vertical oval tail lights, exhaust pipe, rear wiper, antenna, full interior with moving steering wheel, live white-faced speedometer/tachometer needles, round vents, centre stack, gear lever, handbrake, rear-view mirror.
+  - Custom arcade-realistic FWD physics (`src/cars/physics.ts`), WebAudio engine/wind/screech/horn/thud synth (`src/audio/AudioManager.ts`).
+  - Touch controls (left/right steering, gas, brake/reverse, handbrake, horn) + keyboard fallback.
+  - Chase & cockpit cameras, lights, hazard blinkers, reset car, circular minimap, circular speedometer, Pause menu with **live 12-colour QQ paint picker** saved to localStorage.
+  - Verified in headless Chromium (915x412) with 0 console/page errors and silhouette screenshots checked (front 3/4, side, rear 3/4, cockpit, chase, pause colours).
 
 ## Next
-- Immediately after GitHub connection: push M0, enable Pages, verify live playable link + release APK, report exact M0 status, and proceed straight to **Milestone 1** (Algiers Front de Mer drivable boulevard + full Chery QQ 2012 model per Chapter 5 + touch controls + chase & cockpit cameras + speedometer + minimap + pause).
+- **Milestone 2:** Garage showroom (dark studio with spotlights, rotate car by dragging, 12 colour circles, specs/stats bars) + all 4 cars (`qq2012`, `logan2011`, `accent2010`, `maruti2008`) + City Select UI (Algiers playable, others "Coming soon" cards).
 
 ## Decisions Logged
-1. Pinned `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` to `8.7.2` because `9.x` requires Node >= 24 and VM/standard CI uses Node 22.
-2. Bundled `@fontsource/cairo` (SIL OFL 1.1) offline so Arabic script (RTL) works 100% offline inside the APK without external font CDNs.
-3. Used `vite` `base: './'` and relative `./assets/...` paths so the exact same `dist/` works on GitHub Pages subpath and Android Capacitor.
-4. Generated original artwork for icon, splash, and Algiers loading backdrop instead of cropping PDF concept screenshots (legal-safe).
+1. Pinned `@capacitor/*` to `8.7.2` for Node 22 compatibility.
+2. Removed `android-actions/setup-android@v3` from `build-apk.yml` because `ubuntu-latest` already has Android SDK preinstalled (fixed deprecated `tools` package error).
+3. Replaced heavy `transmission` shader on car glass with lightweight clearcoat `FrontSide`/`DoubleSide` glass to keep mobile FPS high and cockpit views 100% clear.
+4. Bundled `@fontsource/cairo` (SIL OFL 1.1) offline for Arabic RTL & Latin UI.
 5. Kept real car names for private prototype as ordered; will warn before any public release to license/de-badge.
 
 ## Known Bugs / Limitations
-- Play / Garage / Cities / Album buttons intentionally show Milestone 1–3 notices in M0.
-- Local VM Gradle APK build hit Maven Central HTTP 429 rate limiting; cloud GitHub Actions build will produce `dz-drive-debug.apk` once GitHub is connected.
-- Real phone FPS will be measured once installed on Android.
+- Still placeholder for M2+: Garage showroom, Logan/Accent/Maruti models, City Select, remaining Algiers landmarks/album/photo mode (M3), traffic/pedestrians/day-night/rain (M4).
+- Real phone FPS will be measured by Cherif on Android device (headless Chromium software WebGL is not representative of phone GPU).
