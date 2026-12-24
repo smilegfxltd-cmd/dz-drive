@@ -1,0 +1,27 @@
+{
+  "name": "dz-drive",
+  "version": "0.1.0",
+  "description": "DZ DRIVE — Algeria Open World (3D driving exploration game)",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "cap:sync": "npx cap sync android"
+  },
+  "keywords": [],
+  "type": "module",
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@fontsource/cairo": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@types/three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

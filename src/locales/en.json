@@ -1,0 +1,63 @@
+{
+  "appTitle": "DZ DRIVE",
+  "appSubtitle": "Algeria Open World",
+  "tagline": "Drive Algeria. Discover your country.",
+  "madeInAlgeria": "Made in Algeria",
+  "loading": "Loading...",
+  "loadingReady": "Ready to drive",
+  "chooseLanguage": "Choose language",
+  "languageHint": "You can change the language later in Settings",
+  "menu": {
+    "play": "Play",
+    "garage": "Garage",
+    "cities": "Cities",
+    "album": "Album",
+    "settings": "Settings",
+    "credits": "Credits"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "quality": "Graphics quality",
+    "qualityAuto": "Auto",
+    "qualityLow": "Low",
+    "qualityMedium": "Medium",
+    "qualityHigh": "High",
+    "qualityUltra": "Ultra",
+    "renderScale": "Render scale",
+    "steeringType": "Steering type",
+    "steeringButtons": "Buttons",
+    "steeringWheel": "Wheel",
+    "steeringTilt": "Tilt",
+    "soundMaster": "Master volume",
+    "fpsCounter": "Show FPS",
+    "back": "Back",
+    "close": "Close"
+  },
+  "credits": {
+    "title": "Credits",
+    "owner": "Owner: Cherif Tighi",
+    "tagline": "DZ DRIVE — Drive Algeria. Discover your country.",
+    "osm": "Road and building data: OpenStreetMap contributors (ODbL).",
+    "assets": "Font: Cairo (SIL OFL 1.1). 3D engine powered by Three.js.",
+    "legal": "Private prototype: real car names and badges must be licensed or de-badged before any public release."
+  },
+  "placeholder": {
+    "milestoneNotice": "Milestone 0 ready — Algiers Front de Mer driving arrives in Milestone 1.",
+    "garageSoon": "Garage with all 4 cars (QQ, Logan, Accent, Maruti) arrives in Milestone 2.",
+    "citiesSoon": "Algiers first, then Constantine, Oran, Annaba, and Ghardaia.",
+    "albumSoon": "Landmark album unlocks with Algiers exploration in Milestone 3."
+  },
+  "error": {
+    "title": "Something went wrong",
+    "message": "Could not start the 3D engine on this device.",
+    "retry": "Retry"
+  },
+  "tips": [
+    "Sidi M'Cid Bridge in Constantine hangs 175 metres above the Rhumel Gorge.",
+    "Maqam Echahid in Algiers is formed by three giant concrete palm leaves.",
+    "The M'zab Valley in Ghardaia is home to five historic hillside ksour.",
+    "The Casbah of Algiers is a UNESCO World Heritage site.",
+    "Santa Cruz Fort watches over Oran Bay from Mount Murdjadjo."
+  ]
+}

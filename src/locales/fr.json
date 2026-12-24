@@ -1,0 +1,63 @@
+{
+  "appTitle": "DZ DRIVE",
+  "appSubtitle": "Algérie — Monde Ouvert",
+  "tagline": "Conduis l'Algérie. Découvre ton pays.",
+  "madeInAlgeria": "Fait en Algérie",
+  "loading": "Chargement...",
+  "loadingReady": "Prêt à partir",
+  "chooseLanguage": "Choisir la langue",
+  "languageHint": "Vous pourrez changer la langue dans les paramètres",
+  "menu": {
+    "play": "Jouer",
+    "garage": "Garage",
+    "cities": "Villes",
+    "album": "Album",
+    "settings": "Paramètres",
+    "credits": "Crédits"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "language": "Langue",
+    "quality": "Qualité graphique",
+    "qualityAuto": "Auto",
+    "qualityLow": "Bas",
+    "qualityMedium": "Moyen",
+    "qualityHigh": "Élevé",
+    "qualityUltra": "Ultra",
+    "renderScale": "Échelle de rendu",
+    "steeringType": "Direction",
+    "steeringButtons": "Boutons",
+    "steeringWheel": "Volant",
+    "steeringTilt": "Inclinaison",
+    "soundMaster": "Volume général",
+    "fpsCounter": "Afficher FPS",
+    "back": "Retour",
+    "close": "Fermer"
+  },
+  "credits": {
+    "title": "Crédits",
+    "owner": "Propriétaire : Cherif Tighi",
+    "tagline": "DZ DRIVE — Conduis l'Algérie. Découvre ton pays.",
+    "osm": "Données routières et bâtiments : contributeurs OpenStreetMap (licence ODbL).",
+    "assets": "Police : Cairo (SIL OFL 1.1). Rendu 3D propulsé par Three.js.",
+    "legal": "Prototype privé : les noms et badges de voitures devront être retirés ou licenciés avant toute sortie publique."
+  },
+  "placeholder": {
+    "milestoneNotice": "Jalon 0 terminé — le squelette est prêt. La conduite sur le Front de Mer d'Alger arrive au Jalon 1.",
+    "garageSoon": "Le garage et les 4 voitures (QQ, Logan, Accent, Maruti) arrivent au Jalon 2.",
+    "citiesSoon": "Alger en premier, puis Constantine, Oran, Annaba et Ghardaïa.",
+    "albumSoon": "L'album des monuments s'ouvre avec Alger au Jalon 3."
+  },
+  "error": {
+    "title": "Erreur inattendue",
+    "message": "Impossible de démarrer le moteur 3D sur cet appareil.",
+    "retry": "Réessayer"
+  },
+  "tips": [
+    "Le pont de Sidi M'Cid à Constantine surplombe les gorges du Rhumel à 175 mètres.",
+    "Maqam Echahid à Alger est formé de trois immenses palmes en béton.",
+    "La vallée du M'zab à Ghardaïa rassemble cinq ksour historiques uniques.",
+    "La Casbah d'Alger est inscrite au patrimoine mondial de l'UNESCO.",
+    "Le fort de Santa Cruz domine la baie d'Oran depuis le mont Murdjadjo."
+  ]
+}

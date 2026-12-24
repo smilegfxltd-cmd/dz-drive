@@ -1,0 +1,17 @@
+{
+  "name": "DZ DRIVE — Algeria Open World",
+  "short_name": "DZ DRIVE",
+  "description": "Drive Algeria. Discover your country.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b1218",
+  "theme_color": "#0B6B3A",
+  "icons": [
+    {
+      "src": "./assets/app-icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}
