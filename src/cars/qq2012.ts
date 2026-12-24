@@ -277,15 +277,17 @@ export function buildQQ2012(initialColor = '#C8102E'): CarRig {
     // Front door window (normal faces outward ±X)
     const wgF = new THREE.Mesh(sideGlassGeoF, extGlassMat);
     wgF.position.set(side * 0.702, 1.15, -0.10);
+    wgF.rotation.order = 'YXZ';
     wgF.rotation.y = side * Math.PI * 0.5;
-    wgF.rotation.x = side * -0.18;
+    wgF.rotation.x = -0.18;
     bodyGroup.add(wgF);
 
     // Rear door window (slightly higher lower edge)
     const wgR = new THREE.Mesh(sideGlassGeoR, extGlassMat);
     wgR.position.set(side * 0.698, 1.17, 0.72);
+    wgR.rotation.order = 'YXZ';
     wgR.rotation.y = side * Math.PI * 0.5;
-    wgR.rotation.x = side * -0.18;
+    wgR.rotation.x = -0.18;
     bodyGroup.add(wgR);
 
     // Black B-pillar divider flush on side

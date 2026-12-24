@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { AudioManager } from '../audio/AudioManager';
 import type { CarRig } from '../cars/carRig';
+import { buildCar } from '../cars/factory';
 import { createCarState, stepCarPhysics, type CarInput, type CarPhysicsState } from '../cars/physics';
-import { buildQQ2012 } from '../cars/qq2012';
 import { createGoldenHourEnvMap } from '../cars/shared';
 import { CAR_SPECS } from '../cars/specs';
 import { buildAlgiersFrontDeMer, type BuiltCity, type CityLandmarkPin } from '../cities/algiers/algiersM1';
@@ -94,9 +94,9 @@ export function createDriveScene(
   const city: BuiltCity = buildAlgiersFrontDeMer();
   scene.add(city.group);
 
-  // Build Chery QQ 2012 (M1 hero car)
+  // Build selected vehicle (QQ 2012, Logan 2011, Accent 2010, or Maruti 800 2008)
   const spec = CAR_SPECS[carId];
-  const carRig: CarRig = buildQQ2012(initialColor);
+  const carRig: CarRig = buildCar(carId, initialColor);
   scene.add(carRig.root);
 
   const state: CarPhysicsState = createCarState(

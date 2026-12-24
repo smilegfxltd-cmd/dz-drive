@@ -6,20 +6,23 @@ import './ui/styles.css';
 
 import { AudioManager } from './audio/AudioManager';
 import { CAR_COLORS } from './cars/colors';
+import { CAR_CATALOG } from './cars/factory';
 import {
   createDriveScene,
   type CameraMode,
   type DriveSceneController,
   type HudTelemetry,
 } from './game/driveScene';
+import { createGarageScene, type GarageSceneController } from './game/garageScene';
 import { getLanguage, setLanguage, t } from './game/i18n';
 import { resolveQualityProfile } from './game/quality';
 import { loadSave, persistSave } from './game/storage';
-import type { Language, QualityTier, SaveData } from './game/types';
+import type { CarId, Language, QualityTier, SaveData } from './game/types';
+import { CITY_CARDS } from './ui/citiesData';
 import { createLogoSvg } from './ui/logo';
 import { createShellScene, type ShellSceneController } from './world/shellScene';
 
-const APP_VERSION = 'v0.2.0-m1';
+const APP_VERSION = 'v0.3.0-m2';
 
 let save: SaveData = loadSave();
 setLanguage(save.settings.language);
@@ -35,10 +38,12 @@ audio.setVolumes(
 
 let shellScene: ShellSceneController | null = null;
 let driveScene: DriveSceneController | null = null;
+let garageScene: GarageSceneController | null = null;
 let toastTimer: number | null = null;
 let currentFps = 0;
 let isDriving = false;
 let isPaused = false;
+let activeScreen: 'loading-screen' | 'lang-screen' | 'menu-screen' | 'garage-screen' | 'cities-screen' | 'hud-layer' = 'loading-screen';
 
 const touchInput = { left: false, right: false, gas: false, brake: false, handbrake: false };
 const keyInput = { left: false, right: false, gas: false, brake: false, handbrake: false };
@@ -47,6 +52,10 @@ const uiRoot = document.getElementById('ui-root')!;
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
 
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true, passive: true });
+
+function getSelectedCarEntry() {
+  return CAR_CATALOG.find((c) => c.id === save.selectedCar) ?? CAR_CATALOG[0];
+}
 
 function syncControls(): void {
   if (!driveScene) return;
@@ -59,6 +68,15 @@ function syncControls(): void {
     brake: touchInput.brake || keyInput.brake ? 1 : 0,
     handbrake: touchInput.handbrake || keyInput.handbrake,
   });
+}
+
+function disposeAllScenes(): void {
+  shellScene?.dispose();
+  shellScene = null;
+  driveScene?.dispose();
+  driveScene = null;
+  garageScene?.dispose();
+  garageScene = null;
 }
 
 function showError(message?: string): void {
@@ -113,22 +131,19 @@ function renderMinimap(data: HudTelemetry): void {
   const scale = 0.24;
 
   ctx.clearRect(0, 0, w, h);
-  // Subtle bay background (water on left of road, city on right)
   ctx.fillStyle = '#0e2838';
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.rotate(-data.heading); // North-relative to car heading? Actually rotate map so up = forward!
+  ctx.rotate(-data.heading);
 
   const toMapX = (wx: number) => (wx - data.x) * scale;
   const toMapY = (wz: number) => (wz - data.z) * scale;
 
-  // Sea/city land band hint
   ctx.fillStyle = '#252c33';
   ctx.fillRect(toMapX(-18), -320, 260, 640);
 
-  // Road loop
   ctx.strokeStyle = '#cbd5e1';
   ctx.lineWidth = 6;
   ctx.lineJoin = 'round';
@@ -139,7 +154,6 @@ function renderMinimap(data: HudTelemetry): void {
   });
   ctx.stroke();
 
-  // Landmark gold/blue pins
   for (const lm of data.landmarks) {
     const mx = toMapX(lm.x);
     const my = toMapY(lm.z);
@@ -157,7 +171,6 @@ function renderMinimap(data: HudTelemetry): void {
   }
   ctx.restore();
 
-  // Player arrow in centre
   ctx.save();
   ctx.translate(cx, cy);
   ctx.fillStyle = '#12b76a';
@@ -173,13 +186,10 @@ function renderMinimap(data: HudTelemetry): void {
   ctx.stroke();
   ctx.restore();
 
-  // Small North indicator
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 10px sans-serif';
   ctx.textAlign = 'center';
-  const nx = cx + Math.sin(data.heading) * 46;
-  const ny = cy - Math.cos(data.heading) * 46;
-  ctx.fillText('N', nx, ny + 3);
+  ctx.fillText('N', cx + Math.sin(data.heading) * 46, cy - Math.cos(data.heading) * 46 + 3);
 }
 
 function updateHud(data: HudTelemetry): void {
@@ -193,15 +203,12 @@ function updateHud(data: HudTelemetry): void {
 
   const arcEl = document.getElementById('hud-speed-arc');
   if (arcEl) {
-    const maxLen = 235;
-    const pct = Math.min(1, data.speedKmh / 150);
-    arcEl.setAttribute('stroke-dashoffset', String(maxLen * (1 - pct)));
+    arcEl.setAttribute('stroke-dashoffset', String(235 * (1 - Math.min(1, data.speedKmh / 175))));
   }
 
   const rpmArcEl = document.getElementById('hud-rpm-arc');
   if (rpmArcEl) {
-    const maxLen = 210;
-    rpmArcEl.setAttribute('stroke-dashoffset', String(maxLen * (1 - data.rpmNorm)));
+    rpmArcEl.setAttribute('stroke-dashoffset', String(210 * (1 - data.rpmNorm)));
   }
 
   currentFps = data.fps;
@@ -209,11 +216,43 @@ function updateHud(data: HudTelemetry): void {
   renderMinimap(data);
 }
 
+function updateGarageInfoDom(): void {
+  const car = getSelectedCarEntry();
+  const lang = getLanguage();
+  const title = document.getElementById('g-car-title');
+  const meta = document.getElementById('g-car-meta');
+  const tag = document.getElementById('g-car-tag');
+  if (title) title.textContent = `${car.name} ${car.year}`;
+  if (meta) meta.textContent = `${car.engine} • ${car.weightKg} kg • ${car.bootLiters} L`;
+  if (tag) tag.textContent = car.tagline[lang];
+
+  const sSpeed = document.getElementById('stat-speed');
+  const sAccel = document.getElementById('stat-accel');
+  const sHand = document.getElementById('stat-hand');
+  const sBrake = document.getElementById('stat-brake');
+  if (sSpeed) sSpeed.style.width = `${car.stats.speed}%`;
+  if (sAccel) sAccel.style.width = `${car.stats.accel}%`;
+  if (sHand) sHand.style.width = `${car.stats.handling}%`;
+  if (sBrake) sBrake.style.width = `${car.stats.braking}%`;
+
+  document.querySelectorAll('#garage-screen .color-swatch').forEach((s) => {
+    s.classList.toggle('active', (s as HTMLElement).dataset.gcolor?.toLowerCase() === save.selectedColor.toLowerCase());
+  });
+}
+
 function renderAppUi(): void {
   const dict = t();
   const lang = getLanguage();
+  const car = getSelectedCarEntry();
   const tipIndex = Math.floor(Date.now() / 6000) % dict.tips.length;
   const profile = resolveQualityProfile(save.settings.quality, save.settings.renderScaleOverride);
+
+  const statLabels =
+    lang === 'ar'
+      ? { spd: 'السرعة', acc: 'التسارع', hnd: 'التحكم', brk: 'الفرامل', play: 'انطلق', soon: 'قريباً', live: 'متاح' }
+      : lang === 'fr'
+        ? { spd: 'Vitesse', acc: 'Accél.', hnd: 'Tenue', brk: 'Freinage', play: 'Jouer', soon: 'Bientôt', live: 'Jouable' }
+        : { spd: 'Speed', acc: 'Accel', hnd: 'Handling', brk: 'Braking', play: 'Play', soon: 'Coming soon', live: 'Playable' };
 
   uiRoot.innerHTML = `
     <section
@@ -268,15 +307,15 @@ function renderAppUi(): void {
         <nav class="menu-actions" aria-label="Main Menu">
           <button class="menu-btn menu-btn--primary" id="btn-play">
             <span>${dict.menu.play}</span>
-            <span class="menu-btn-tag">Algiers • QQ</span>
+            <span class="menu-btn-tag">${car.name}</span>
           </button>
           <button class="menu-btn" id="btn-garage">
             <span>${dict.menu.garage}</span>
-            <span class="menu-btn-tag">M2</span>
+            <span class="menu-btn-tag">4 Cars</span>
           </button>
           <button class="menu-btn" id="btn-cities">
             <span>${dict.menu.cities}</span>
-            <span class="menu-btn-tag">M2</span>
+            <span class="menu-btn-tag">5 Cities</span>
           </button>
           <button class="menu-btn" id="btn-album">
             <span>${dict.menu.album}</span>
@@ -296,10 +335,63 @@ function renderAppUi(): void {
       </footer>
     </section>
 
+    <!-- GARAGE SHOWROOM (Visual target 2) -->
+    <section class="screen garage-screen hidden" id="garage-screen">
+      <div class="garage-top">
+        <button class="icon-btn" id="garage-back">← ${dict.settings.back}</button>
+        <div class="garage-info-card">
+          <div class="garage-car-title" id="g-car-title">${car.name} ${car.year}</div>
+          <div class="garage-car-meta" id="g-car-meta">${car.engine} • ${car.weightKg} kg • ${car.bootLiters} L</div>
+          <div class="garage-car-tag" id="g-car-tag">${car.tagline[lang]}</div>
+          <div class="stat-row"><span>${statLabels.spd}</span><div class="stat-track"><div class="stat-fill" id="stat-speed" style="width:${car.stats.speed}%"></div></div></div>
+          <div class="stat-row"><span>${statLabels.acc}</span><div class="stat-track"><div class="stat-fill" id="stat-accel" style="width:${car.stats.accel}%"></div></div></div>
+          <div class="stat-row"><span>${statLabels.hnd}</span><div class="stat-track"><div class="stat-fill" id="stat-hand" style="width:${car.stats.handling}%"></div></div></div>
+          <div class="stat-row"><span>${statLabels.brk}</span><div class="stat-track"><div class="stat-fill" id="stat-brake" style="width:${car.stats.braking}%"></div></div></div>
+        </div>
+      </div>
+
+      <div class="garage-bottom">
+        <div class="garage-car-switcher">
+          <button class="icon-btn" id="garage-prev" aria-label="Previous car">◀</button>
+          <button class="icon-btn" id="garage-next" aria-label="Next car">▶</button>
+        </div>
+        <div class="garage-colors">
+          ${CAR_COLORS.map(
+            (c) =>
+              `<button class="color-swatch ${save.selectedColor.toLowerCase() === c.hex.toLowerCase() ? 'active' : ''}" data-gcolor="${c.hex}" title="${c.name[lang]}" style="background:${c.hex};"></button>`,
+          ).join('')}
+        </div>
+        <button class="garage-play-btn" id="garage-play">${statLabels.play}</button>
+      </div>
+    </section>
+
+    <!-- CITY SELECT -->
+    <section class="screen cities-screen hidden" id="cities-screen">
+      <div class="cities-header">
+        <button class="icon-btn" id="cities-back">← ${dict.settings.back}</button>
+        <h2 style="font-size:1.35rem;font-weight:900">${dict.menu.cities}</h2>
+        <span class="version-badge">DZ DRIVE</span>
+      </div>
+      <div class="cities-strip">
+        ${CITY_CARDS.map(
+          (city) => `
+          <div class="city-card ${city.playable ? 'playable' : 'locked'}" data-city="${city.id}" data-playable="${city.playable}">
+            <div class="city-card-bg" style="background-image:${city.image ? `url('${city.image}'), ` : ''}${city.gradient};"></div>
+            <span class="city-badge ${city.playable ? 'city-badge--live' : ''}">${city.playable ? statLabels.live : statLabels.soon}</span>
+            <div class="city-card-overlay">
+              <div class="city-name">${city.name[lang]}</div>
+              <div class="city-meta">${city.difficulty[lang]} • 0/${city.landmarksTotal}</div>
+            </div>
+          </div>
+        `,
+        ).join('')}
+      </div>
+    </section>
+
     <!-- DRIVING HUD -->
     <div class="hud-layer hidden" id="hud-layer">
       <div class="hud-top-left">
-        <span class="hud-loc-badge">Algiers • Front de Mer</span>
+        <span class="hud-loc-badge">Algiers • ${car.name}</span>
       </div>
       <div class="hud-top-right">
         <button class="hud-chip-btn" id="hud-lights">${dict.hud.lights}</button>
@@ -337,11 +429,11 @@ function renderAppUi(): void {
       </div>
     </div>
 
-    <!-- PAUSE MODAL (with live 12-colour paint picker!) -->
+    <!-- PAUSE MODAL -->
     <div class="modal-backdrop hidden" id="pause-modal" role="dialog" aria-modal="true">
       <div class="modal-panel">
         <div class="modal-header">
-          <h2>${dict.hud.pause} — Chery QQ 2012</h2>
+          <h2>${dict.hud.pause} — ${car.name} ${car.year}</h2>
           <button class="icon-btn" id="btn-resume">${dict.hud.resume}</button>
         </div>
 
@@ -352,13 +444,7 @@ function renderAppUi(): void {
           <div class="swatch-row">
             ${CAR_COLORS.map(
               (c) =>
-                `<button
-                  class="color-swatch ${save.selectedColor.toLowerCase() === c.hex.toLowerCase() ? 'active' : ''}"
-                  data-color="${c.hex}"
-                  title="${c.name[lang]}"
-                  style="background:${c.hex};"
-                  aria-label="${c.name[lang]}"
-                ></button>`,
+                `<button class="color-swatch ${save.selectedColor.toLowerCase() === c.hex.toLowerCase() ? 'active' : ''}" data-color="${c.hex}" title="${c.name[lang]}" style="background:${c.hex};"></button>`,
             ).join('')}
           </div>
         </div>
@@ -366,7 +452,7 @@ function renderAppUi(): void {
         <div class="pause-actions">
           <button class="menu-btn menu-btn--primary" id="pause-resume">${dict.hud.resume}</button>
           <button class="menu-btn" id="pause-restart">${dict.hud.restart}</button>
-          <button class="menu-btn" id="pause-settings">${dict.menu.settings}</button>
+          <button class="menu-btn" id="pause-garage">${dict.menu.garage}</button>
           <button class="menu-btn" id="pause-quit">${dict.hud.quit}</button>
         </div>
       </div>
@@ -459,20 +545,49 @@ function renderAppUi(): void {
   updateFpsBadge();
 }
 
-function showScreen(id: 'loading-screen' | 'lang-screen' | 'menu-screen' | 'hud-layer'): void {
-  ['loading-screen', 'lang-screen', 'menu-screen', 'hud-layer'].forEach((sid) => {
+function showScreen(id: typeof activeScreen): void {
+  activeScreen = id;
+  ['loading-screen', 'lang-screen', 'menu-screen', 'garage-screen', 'cities-screen', 'hud-layer'].forEach((sid) => {
     document.getElementById(sid)?.classList.toggle('hidden', sid !== id);
   });
+}
+
+function openMenu(): void {
+  disposeAllScenes();
+  isDriving = false;
+  isPaused = false;
+  const profile = resolveQualityProfile(save.settings.quality, save.settings.renderScaleOverride);
+  shellScene = createShellScene(canvas, profile);
+  shellScene.setFpsCallback((fps) => {
+    currentFps = fps;
+    updateFpsBadge();
+  });
+  renderAppUi();
+  showScreen('menu-screen');
+}
+
+function openGarage(): void {
+  audio.playClick();
+  disposeAllScenes();
+  isDriving = false;
+  isPaused = false;
+  garageScene = createGarageScene(canvas, save.selectedCar, save.selectedColor);
+  renderAppUi();
+  showScreen('garage-screen');
+}
+
+function openCities(): void {
+  audio.playClick();
+  renderAppUi();
+  showScreen('cities-screen');
 }
 
 function startDriving(initialView: CameraMode = 'chase'): void {
   audio.unlock();
   audio.playClick();
-  shellScene?.dispose();
-  shellScene = null;
+  disposeAllScenes();
 
   const profile = resolveQualityProfile(save.settings.quality, save.settings.renderScaleOverride);
-  driveScene?.dispose();
   driveScene = createDriveScene(
     canvas,
     audio,
@@ -486,23 +601,8 @@ function startDriving(initialView: CameraMode = 'chase'): void {
   driveScene.setTelemetryCallback(updateHud);
   isDriving = true;
   isPaused = false;
+  renderAppUi();
   showScreen('hud-layer');
-}
-
-function quitToMenu(): void {
-  driveScene?.dispose();
-  driveScene = null;
-  isDriving = false;
-  isPaused = false;
-  document.getElementById('pause-modal')?.classList.add('hidden');
-
-  const profile = resolveQualityProfile(save.settings.quality, save.settings.renderScaleOverride);
-  shellScene = createShellScene(canvas, profile);
-  shellScene.setFpsCallback((fps) => {
-    currentFps = fps;
-    updateFpsBadge();
-  });
-  showScreen('menu-screen');
 }
 
 function setPaused(paused: boolean): void {
@@ -533,6 +633,18 @@ function bindHoldButton(id: string, key: keyof typeof touchInput): void {
   btn.addEventListener('pointerleave', up);
 }
 
+function cycleGarageCar(delta: number): void {
+  audio.playClick();
+  const idx = CAR_CATALOG.findIndex((c) => c.id === save.selectedCar);
+  const nextIdx = (idx + delta + CAR_CATALOG.length) % CAR_CATALOG.length;
+  const nextCar = CAR_CATALOG[nextIdx];
+  save.selectedCar = nextCar.id;
+  save.selectedColor = nextCar.defaultColor;
+  persistSave(save);
+  garageScene?.setCar(nextCar.id, nextCar.defaultColor);
+  updateGarageInfoDom();
+}
+
 function bindEvents(): void {
   const dict = t();
 
@@ -551,17 +663,46 @@ function bindEvents(): void {
   });
 
   document.getElementById('btn-play')?.addEventListener('click', () => startDriving('chase'));
-  document.getElementById('btn-garage')?.addEventListener('click', () => {
-    audio.playClick();
-    showToast(dict.placeholder.garageSoon);
-  });
-  document.getElementById('btn-cities')?.addEventListener('click', () => {
-    audio.playClick();
-    showToast(dict.placeholder.citiesSoon);
-  });
+  document.getElementById('btn-garage')?.addEventListener('click', openGarage);
+  document.getElementById('btn-cities')?.addEventListener('click', openCities);
   document.getElementById('btn-album')?.addEventListener('click', () => {
     audio.playClick();
     showToast(dict.placeholder.albumSoon);
+  });
+
+  // Garage
+  document.getElementById('garage-back')?.addEventListener('click', () => {
+    audio.playClick();
+    openMenu();
+  });
+  document.getElementById('garage-prev')?.addEventListener('click', () => cycleGarageCar(-1));
+  document.getElementById('garage-next')?.addEventListener('click', () => cycleGarageCar(1));
+  document.getElementById('garage-play')?.addEventListener('click', () => startDriving('chase'));
+  document.querySelectorAll<HTMLButtonElement>('[data-gcolor]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playClick();
+      const hex = btn.dataset.gcolor!;
+      save.selectedColor = hex;
+      persistSave(save);
+      garageScene?.setColor(hex);
+      updateGarageInfoDom();
+    });
+  });
+
+  // Cities
+  document.getElementById('cities-back')?.addEventListener('click', () => {
+    audio.playClick();
+    showScreen('menu-screen');
+  });
+  document.querySelectorAll<HTMLElement>('.city-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      if (card.dataset.playable === 'true') {
+        startDriving('chase');
+      } else {
+        audio.playClick();
+        showToast(dict.placeholder.citiesSoon);
+      }
+    });
   });
 
   document.getElementById('btn-settings')?.addEventListener('click', () => {
@@ -571,9 +712,6 @@ function bindEvents(): void {
   document.getElementById('close-settings')?.addEventListener('click', () => {
     audio.playClick();
     document.getElementById('settings-modal')?.classList.add('hidden');
-    if (isDriving && isPaused) {
-      document.getElementById('pause-modal')?.classList.remove('hidden');
-    }
   });
 
   document.getElementById('btn-credits')?.addEventListener('click', () => {
@@ -617,54 +755,30 @@ function bindEvents(): void {
     const btn = document.getElementById('hud-camera');
     if (btn && mode) btn.textContent = mode === 'cockpit' ? dict.hud.chase : dict.hud.cockpit;
   });
-
   document.getElementById('hud-lights')?.addEventListener('click', (e) => {
     audio.playClick();
-    const on = driveScene?.toggleHeadlights() ?? false;
-    (e.currentTarget as HTMLElement).classList.toggle('active', on);
+    (e.currentTarget as HTMLElement).classList.toggle('active', driveScene?.toggleHeadlights() ?? false);
   });
-
   document.getElementById('hud-hazard')?.addEventListener('click', (e) => {
     audio.playClick();
-    const on = driveScene?.toggleHazard() ?? false;
-    (e.currentTarget as HTMLElement).classList.toggle('active', on);
+    (e.currentTarget as HTMLElement).classList.toggle('active', driveScene?.toggleHazard() ?? false);
   });
-
   document.getElementById('hud-reset')?.addEventListener('click', () => {
     audio.playClick();
     driveScene?.resetCar();
   });
-
   document.getElementById('hud-pause')?.addEventListener('click', () => {
     audio.playClick();
     setPaused(true);
   });
 
-  // Pause modal actions
-  document.getElementById('btn-resume')?.addEventListener('click', () => {
-    audio.playClick();
-    setPaused(false);
-  });
-  document.getElementById('pause-resume')?.addEventListener('click', () => {
-    audio.playClick();
-    setPaused(false);
-  });
-  document.getElementById('pause-restart')?.addEventListener('click', () => {
-    audio.playClick();
-    driveScene?.resetCar();
-    setPaused(false);
-  });
-  document.getElementById('pause-settings')?.addEventListener('click', () => {
-    audio.playClick();
-    document.getElementById('pause-modal')?.classList.add('hidden');
-    document.getElementById('settings-modal')?.classList.remove('hidden');
-  });
-  document.getElementById('pause-quit')?.addEventListener('click', () => {
-    audio.playClick();
-    quitToMenu();
-  });
+  // Pause modal
+  document.getElementById('btn-resume')?.addEventListener('click', () => { audio.playClick(); setPaused(false); });
+  document.getElementById('pause-resume')?.addEventListener('click', () => { audio.playClick(); setPaused(false); });
+  document.getElementById('pause-restart')?.addEventListener('click', () => { audio.playClick(); driveScene?.resetCar(); setPaused(false); });
+  document.getElementById('pause-garage')?.addEventListener('click', openGarage);
+  document.getElementById('pause-quit')?.addEventListener('click', () => { audio.playClick(); openMenu(); });
 
-  // Live 12-colour swatches
   document.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((btn) => {
     btn.addEventListener('click', () => {
       audio.playClick();
@@ -672,15 +786,15 @@ function bindEvents(): void {
       save.selectedColor = hex;
       persistSave(save);
       driveScene?.setCarColor(hex);
-      document.querySelectorAll('.color-swatch').forEach((s) => s.classList.remove('active'));
+      document.querySelectorAll('#pause-modal .color-swatch').forEach((s) => s.classList.remove('active'));
       btn.classList.add('active');
     });
   });
 
-  // Settings actions
+  // Settings
   const rerenderSettings = () => {
     renderAppUi();
-    showScreen(isDriving ? 'hud-layer' : 'menu-screen');
+    showScreen(activeScreen);
     document.getElementById('settings-modal')?.classList.remove('hidden');
   };
 
@@ -735,12 +849,10 @@ function bindEvents(): void {
   });
 }
 
-// Keyboard controls for desktop & automated testing
+// Keyboard controls
 window.addEventListener('keydown', (e) => {
   if (!isDriving) return;
-  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
-    e.preventDefault();
-  }
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') keyInput.left = true;
   if (e.code === 'ArrowRight' || e.code === 'KeyD') keyInput.right = true;
   if (e.code === 'ArrowUp' || e.code === 'KeyW') keyInput.gas = true;
@@ -765,13 +877,25 @@ window.addEventListener('keyup', (e) => {
 });
 
 async function boot(): Promise<void> {
-  renderAppUi();
   const params = new URLSearchParams(window.location.search);
-  const directDrive = params.get('drive') === '1';
-  const viewParam = (params.get('view') as CameraMode | null) ?? 'chase';
+  const carParam = params.get('car') as CarId | null;
+  if (carParam && CAR_CATALOG.some((c) => c.id === carParam)) {
+    save.selectedCar = carParam;
+    save.selectedColor = CAR_CATALOG.find((c) => c.id === carParam)!.defaultColor;
+  }
 
-  if (directDrive) {
-    startDriving(viewParam);
+  renderAppUi();
+
+  if (params.get('garage') === '1') {
+    openGarage();
+    return;
+  }
+  if (params.get('cities') === '1') {
+    openCities();
+    return;
+  }
+  if (params.get('drive') === '1') {
+    startDriving((params.get('view') as CameraMode | null) ?? 'chase');
     return;
   }
 
@@ -779,7 +903,6 @@ async function boot(): Promise<void> {
   const bar = document.getElementById('loading-bar-fill');
   const pct = document.getElementById('loading-pct');
   const status = document.getElementById('loading-status');
-
   const setProgress = (value: number, label?: string): void => {
     if (bar) bar.style.width = `${value}%`;
     if (pct) pct.textContent = `${value}%`;
@@ -794,13 +917,10 @@ async function boot(): Promise<void> {
       currentFps = fps;
       updateFpsBadge();
     });
-
     setProgress(70);
-    await new Promise((r) => window.setTimeout(r, 380));
-
+    await new Promise((r) => window.setTimeout(r, 360));
     setProgress(100, t().loadingReady);
-    await new Promise((r) => window.setTimeout(r, 240));
-
+    await new Promise((r) => window.setTimeout(r, 220));
     showScreen(save.settings.languageSelected ? 'menu-screen' : 'lang-screen');
   } catch (err) {
     console.error(err);
