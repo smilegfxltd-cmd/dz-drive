@@ -3,8 +3,9 @@
 > **Drive Algeria. Discover your country.**  
 > قُد في الجزائر. اكتشف بلادك.
 
-Playable Link: _Pending GitHub Pages deployment (connect GitHub to publish)_  
-Latest APK: _Pending GitHub Release (local debug APK built and verified in Milestone 0)_
+Playable Link: https://smilegfxltd-cmd.github.io/dz-drive/  
+Latest APK: https://github.com/smilegfxltd-cmd/dz-drive/releases/latest  
+GitHub Repo: https://github.com/smilegfxltd-cmd/dz-drive
 
 ## What this game is
 An open-world 3D driving exploration game for Android (phone-first, landscape, fullscreen) built for **Cherif Tighi**.
